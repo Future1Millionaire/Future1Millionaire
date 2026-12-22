@@ -1,0 +1,11 @@
+![Vandith Kottary | JavaScript developer | React, Next.js, Tailwind CSS, Node.js and Express](./profile.svg)
+
+<p align="center">
+  <strong>Selected projects</strong>
+</p>
+
+| Project | My work |
+| :--- | :--- |
+| **[NammaScholar](https://github.com/suhansalian16-lab/Community-project-)** · Team project | I added [side-by-side scholarship comparisons](https://github.com/suhansalian16-lab/Community-project-/pull/2), a [deadline calendar and application tracker](https://github.com/suhansalian16-lab/Community-project-/pull/3), and [adjustable text size](https://github.com/suhansalian16-lab/Community-project-/pull/4). I also updated the [page layout](https://github.com/suhansalian16-lab/Community-project-/pull/5) and [typography](https://github.com/suhansalian16-lab/Community-project-/pull/6). |
+| **[DocuNest](https://github.com/Future1Millionaire/Docunest)** | A student dashboard for finding documents by name, category or file type. [Desktop](https://github.com/Future1Millionaire/Docunest/blob/main/public/screenshots/dashboard-desktop.png) · [Mobile](https://github.com/Future1Millionaire/Docunest/blob/main/public/screenshots/dashboard-mobile.png) |
+| **[StayFix](https://github.com/Future1Millionaire/capstone_project)** | A maintenance tracker for shared housing. Residents can report issues and track repairs through a [Node.js and Express API](https://github.com/Future1Millionaire/capstone_project#api-endpoints). |
