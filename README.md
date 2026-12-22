@@ -1,5 +1,7 @@
 ![Vandith Kottary | JavaScript developer | React, Next.js, Tailwind CSS, Node.js and Express](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/refs/heads/main/profile.svg?version=snake)
 
+<p align="center"><a href="https://www.linkedin.com/in/vandith-kottary-8534a730a/"><img src="./linkedin.svg" alt="LinkedIn" width="94" height="25"></a></p>
+
 <p align="center">
   <strong>Selected projects</strong>
 </p>
