@@ -1,0 +1,123 @@
+name: Refresh coding stats
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stats.yml']
+permissions:
+  contents: write
+concurrency: coding-stats
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public stats and render cards
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import base64, datetime, html, json, os, re, time, urllib.request, urllib.error
+          from xml.etree import ElementTree
+
+          def public(url, query=None):
+              headers = {'User-Agent': 'Mozilla/5.0 (compatible; GitHub profile stats)',
+                         'Accept': '*/*'}
+              body = None
+              if query:
+                  headers.update({'Content-Type':'application/json','Referer':'https://leetcode.com/u/Y9CCttlKH5/'})
+                  body = json.dumps({'query':query}).encode()
+              request = urllib.request.Request(url, data=body, headers=headers)
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  return response.read().decode()
+
+          def leetcode():
+              query = '''{matchedUser(username:"Y9CCttlKH5"){
+                submitStatsGlobal {acSubmissionNum {difficulty count}}
+              }}'''
+              rows = json.loads(public('https://leetcode.com/graphql/', query))['data']['matchedUser']['submitStatsGlobal']['acSubmissionNum']
+              counts = {r['difficulty']:int(r['count']) for r in rows}
+              values = [counts[k] for k in ['All','Easy','Medium','Hard']]
+              assert values[0] == sum(values[1:]) and min(values) >= 0
+              return values
+
+          def codechef():
+              page = public('https://www.codechef.com/users/vandithcs25')
+              text = ' '.join(html.unescape(re.sub('<[^>]+>', ' ', page)).split())
+              def number(pattern):
+                  match = re.search(pattern, text, re.I)
+                  if not match:
+                      raise ValueError('Missing field: ' + pattern)
+                  return int(match[1].replace(',', ''))
+              solved = number(r'Total Problems Solved\s*:\s*([\d,]+)')
+              contests = number(r'Contests\s*\(\s*([\d,]+)\s*\)')
+              rating = re.search(r'class=["\x27]rating-number["\x27][^>]*>\s*([0-9]+)',page)
+              if rating:
+                  score = rating[1]
+              elif 'to get the codechef rating' in text.lower() or contests == 0:
+                  score = 'Unrated'
+              else:
+                  raise ValueError('Missing rating')
+              return [solved, contests, score]
+
+          def github(data=None):
+              url = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/contents/stats.svg'
+              headers = {'Authorization':'Bearer ' + os.environ['GH_TOKEN'], 'Content-Type':'application/json'}
+              request = urllib.request.Request(url, headers=headers, method='PUT' if data else 'GET',
+                                               data=json.dumps(data).encode() if data else None)
+              with urllib.request.urlopen(request, timeout=25) as response:
+                  return json.load(response)
+
+          def card(name, x, color, values, date):
+              def label(a,b,text,size,fill='#e6edf3',weight=400):
+                  return f'<text x="{a}" y="{b}" fill="{fill}" font-size="{size}" font-weight="{weight}">{text}</text>'
+              parts = [f'<g transform="translate({x} 1)">',
+                       '<rect width="468" height="180" rx="14" fill="#0d1117" stroke="#303c4b" stroke-width="2"/>',
+                       f'<rect x="23" y="21" width="5" height="22" rx="2" fill="{color}"/>',
+                       label(40,40,name,23,'#f1f6fb',700),
+                       f'<g text-anchor="end">{label(445,38,date,16,"#a4b4c7")}</g>',
+                       label(23,109,f'{values[0]:,}',48,color,700),
+                       label(24,142,'Problems solved',18,'#b8c6d9'),
+                       '<path d="M224 61V154" stroke="#303c4b"/>']
+              metrics = [('Easy','#65e5ac'),('Medium','#ffc666'),('Hard','#ff818c')] if name=='LeetCode' else [('Contests','#cdd9eb'),('Rating','#cdd9eb')]
+              for i,(title,tint) in enumerate(metrics):
+                  y = 81 + i*33 if len(metrics)==3 else 94 + i*38
+                  parts.append(label(248,y,title,19,tint))
+                  parts.append('<g text-anchor="end">'+label(445,y,values[i+1],19,'#e6edf3',700)+'</g>')
+              return ''.join(parts) + '</g>'
+
+          try:
+              old = github()
+          except urllib.error.HTTPError as err:
+              if err.code != 404: raise
+              old = {}
+          prior = base64.b64decode(old.get('content','')).decode()
+          today = datetime.datetime.now(datetime.timezone.utc).strftime('%d %b %Y')
+          cards = []
+          failures = []
+          for name,fetch,x,color in [('LeetCode',leetcode,1,'#ffb454'),('CodeChef',codechef,491,'#edc5a4')]:
+              for attempt in range(3):
+                  try:
+                      values = fetch()
+                      print(name,values)
+                      cards.append(card(name,x,color,values,today))
+                      break
+                  except Exception as exc:
+                      print(name, type(exc).__name__, str(exc)[:110])
+                      if attempt < 2: time.sleep(4)
+              else:
+                  failures.append(name)
+                  previous = re.search(f'<!--{name}-->(.*?)<!--end-->',prior)
+                  if not previous: raise RuntimeError('No verified data for '+name)
+                  cards.append(previous[1])
+          svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="960" height="182" viewBox="0 0 960 182" font-family="Arial, sans-serif">'
+                 '<title>LeetCode and CodeChef statistics</title><!--LeetCode-->'+cards[0]+'<!--end--><!--CodeChef-->'+cards[1]+'<!--end--></svg>')
+          ElementTree.fromstring(svg)
+          if svg != prior:
+              change = dict(branch='main',message='Update coding profile stats',content=base64.b64encode(svg.encode()).decode())
+              if old: change['sha'] = old['sha']
+              github(change)
+          if failures: raise RuntimeError('Kept previous numbers for '+', '.join(failures))
