@@ -55,13 +55,74 @@ jobs:
           count = sum(d['contributionCount'] for d in days)
           colors = dict(NONE='#1b2735', FIRST_QUARTILE='#15623d', SECOND_QUARTILE='#239753',
                         THIRD_QUARTILE='#38ce76', FOURTH_QUARTILE='#70f69e')
+          # Cross each active week vertically so every green cell is visited once.
+          from math import sin
+          columns = len(weeks)
+          active = {i for i, w in enumerate(weeks)
+                    if any(d['contributionCount'] for d in w['contributionDays'])}
+          route = [(-4, 0 if 0 in active else 3)]
+          def move(x, y):
+              a, b = route[-1]
+              while a != x:
+                  a += 1
+                  route.append((a, b))
+              while b != y:
+                  b += 1 if y > b else -1
+                  route.append((a, b))
+
+          for i in range(columns):
+              row = route[-1][1]
+              if i in active:
+                  assert row in (0, 6)
+                  target = 6 - row
+              elif i + 1 in active:
+                  target = 0 if row <= 3 else 6
+              else:
+                  target = round(3 + 2 * sin(i * 0.32))
+              move(i, target)
+          move(columns + 3, route[-1][1])
+          hits = {point: t for t, point in enumerate(route)}
+          total = len(route) + max(24, len(route) // 12)
+          tick = 0.105
+          duration = f'{total*tick:.3f}s'
+          def xpos(i):
+              return 32 + round(i * 884 / (columns - 1))
+
+          frames = []
+          for t, (i, j) in enumerate(route):
+              if 0 < t < len(route)-1:
+                  a, b = route[t-1]
+                  c, d = route[t+1]
+                  if a == c or (b == d and columns == 53):
+                      continue
+              frames.append(f'{100*t/total:.4f}%{{transform:translate({xpos(i)}px,{329+17*j}px)}}')
+          frames.append(f'100%{{transform:translate({xpos(columns+3)}px,{329+17*route[-1][1]}px)}}')
+          css = ['.snake,.trail{display:none}@media(prefers-reduced-motion:no-preference){',
+                 '.snake{display:inline}@keyframes slither{' + ''.join(frames) + '}']
           cells = []
           for i, week in enumerate(weeks):
-              x = 32 + round(i * 884 / (len(weeks) - 1))
               for day in week['contributionDays']:
-                  y = 329 + 17 * day['weekday']
+                  j = day['weekday']
                   color = colors[day['contributionLevel']]
-                  cells.append(f'<rect x="{x}" y="{y}" width="13" height="13" rx="3" fill="{color}"/>')
+                  style = ''
+                  if day['contributionCount']:
+                      t = hits[i, j]
+                      css.append(f'@keyframes eat{t}{{0%,{100*t/total:.4f}%{{fill:{color}}}'
+                                 f'{100*(t+0.5)/total:.4f}%,94%{{fill:#1b2735}}98%,100%{{fill:{color}}}}}')
+                      css.append(f'.dot{t}{{animation:eat{t} {duration} linear infinite}}')
+                      style = f' class="dot{t}"'
+                  cells.append(f'<rect x="{xpos(i)}" y="{329+17*j}" width="13" height="13" rx="3" fill="{color}"{style}/>')
+          cells.append('<style>' + ''.join(css) + '}</style><g class="snake">')
+          palette = ['#e0ffb0','#a4ff8c','#74fca0','#48edaa','#27d5ab','#1db8ae','#229ca5','#287f98','#326585']
+          for k in reversed(range(len(palette))):
+              size = 15 - k
+              inset = (13 - size) / 2
+              cells.append(f'<g style="transform:translateX(-30px);animation:slither {duration} linear {k*tick:.3f}s infinite">'
+                           f'<rect x="{inset}" y="{inset}" width="{size}" height="{size}" rx="4" fill="{palette[k]}"/>')
+              if k == 0:
+                  cells.append('<path d="M8 3h3v3H8zM8 8h3v3H8z" fill="#082539"/>')
+              cells.append('</g>')
+          cells.append('</g>')
 
           path = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/contents/profile.svg'
           source = api(path + '?ref=main')
