@@ -1,4 +1,4 @@
-![Vandith Kottary | JavaScript developer | React, Next.js, Tailwind CSS, Node.js and Express](./profile.svg)
+![Vandith Kottary | JavaScript developer | React, Next.js, Tailwind CSS, Node.js and Express](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/refs/heads/main/profile.svg?version=snake)
 
 <p align="center">
   <strong>Selected projects</strong>
