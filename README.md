@@ -3,6 +3,8 @@
 <p align="center">
   <a href="https://github.com/Future1Millionaire"><img src="./github.svg" alt="GitHub" height="25"></a>
   <a href="https://www.linkedin.com/in/vandith-kottary-8534a730a/"><img src="./linkedin.svg" alt="LinkedIn" height="25"></a>
+  <a href="https://leetcode.com/u/Y9CCttlKH5"><img src="./leetcode.svg" alt="LeetCode" height="25"></a>
+  <a href="https://www.codechef.com/users/vandithcs25"><img src="./codechef.svg" alt="CodeChef" height="25"></a>
 </p>
 
 <p align="center">
