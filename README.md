@@ -7,6 +7,8 @@
   <a href="https://www.codechef.com/users/vandithcs25"><img src="./codechef.svg" alt="CodeChef" height="25"></a>
 </p>
 
+![LeetCode and CodeChef statistics](./stats.svg)
+
 <p align="center">
   <strong>Selected projects</strong>
 </p>
