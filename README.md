@@ -1,4 +1,4 @@
-![Vandith Kottary | JavaScript developer | React, Next.js, Tailwind CSS, Node.js and Express](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/refs/heads/main/profile.svg?version=snake)
+![Vandith Kottary | CSE Undergrad | React, Next.js, Tailwind CSS, Node.js and Express](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/refs/heads/main/profile.svg?version=cse)
 
 <p align="center">
   <a href="https://github.com/Future1Millionaire"><img src="./github.svg" alt="GitHub" height="25"></a>
