@@ -1,0 +1,80 @@
+name: Refresh profile graph
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/graph.yml']
+
+permissions:
+  contents: write
+
+concurrency: profile-graph
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the calendar in profile.svg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, json, os, re, urllib.request
+          from datetime import date
+          from xml.etree import ElementTree
+
+          def api(path, data=None, method=None):
+              request = urllib.request.Request(
+                  'https://api.github.com/' + path,
+                  data=json.dumps(data).encode() if data else None,
+                  headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                           'Content-Type': 'application/json'}, method=method)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          query = """query($login: String!) {
+            user(login: $login) {
+              contributionsCollection {
+                contributionCalendar {
+                  weeks { contributionDays { date weekday contributionCount contributionLevel } }
+                }
+              }
+            }
+          }"""
+          result = api('graphql', dict(query=query, variables=dict(login=os.environ['GITHUB_REPOSITORY_OWNER'])))
+          if result.get('errors'):
+              raise RuntimeError(result['errors'])
+          weeks = result['data']['user']['contributionsCollection']['contributionCalendar']['weeks']
+          days = [d for w in weeks for d in w['contributionDays']]
+          assert 360 <= len(days) <= 372 and 52 <= len(weeks) <= 54
+          end = date.fromisoformat(days[-1]['date'])
+          count = sum(d['contributionCount'] for d in days)
+          colors = dict(NONE='#1b2735', FIRST_QUARTILE='#15623d', SECOND_QUARTILE='#239753',
+                        THIRD_QUARTILE='#38ce76', FOURTH_QUARTILE='#70f69e')
+          cells = []
+          for i, week in enumerate(weeks):
+              x = 32 + round(i * 884 / (len(weeks) - 1))
+              for day in week['contributionDays']:
+                  y = 329 + 17 * day['weekday']
+                  color = colors[day['contributionLevel']]
+                  cells.append(f'<rect x="{x}" y="{y}" width="13" height="13" rx="3" fill="{color}"/>')
+
+          path = 'repos/' + os.environ['GITHUB_REPOSITORY'] + '/contents/profile.svg'
+          source = api(path + '?ref=main')
+          svg = base64.b64decode(source['content']).decode()
+          start = svg.index('<text x="39" y="312"')
+          stop = svg.index('<path class="trail"', start)
+          labels = svg[start:svg.index('<rect ', start)]
+          labels, n = re.subn(r'>[0-9]+ contributions?<', f'>{count} contributions<', labels)
+          labels, m = re.subn(r'>Year ending [^<]+<', f'>Year ending {end:%d %b %Y}<', labels)
+          assert n == m == 1
+          updated = svg[:start] + labels + ''.join(cells) + svg[stop:]
+          ElementTree.fromstring(updated)
+          print(f'{count} contributions through {end}')
+          if svg != updated:
+              api(path, dict(branch='main', sha=source['sha'], message='Refresh profile calendar',
+                             content=base64.b64encode(updated.encode()).decode()), 'PUT')
