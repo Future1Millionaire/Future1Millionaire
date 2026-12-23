@@ -1,4 +1,4 @@
-![Vandith Kottary | ASCII winged ornament | CSE Undergrad | Python, Java, C++, JavaScript, HTML, CSS, React, Next.js, Tailwind CSS, Node.js, Express, REST APIs, Git, GitHub, VS Code and Postman](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/refs/heads/main/profile.svg?version=asciiGold)
+![Vandith Kottary | ASCII winged ornament | CSE Undergrad | Python, Java, C++, JavaScript, HTML, CSS, React, Next.js, Tailwind CSS, Node.js, Express, REST APIs, Git, GitHub, VS Code and Postman](https://raw.githubusercontent.com/Future1Millionaire/Future1Millionaire/main/profile.svg?version=asciiReveal)
 
 <p align="center">
   <a href="https://github.com/Future1Millionaire"><img src="./github.svg" alt="GitHub" height="25"></a>
